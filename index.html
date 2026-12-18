@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Block Fit Blast — Gamerkie Present</title>
+  <style>
+    :root {
+      --bg-1: #1e1b4b;
+      --bg-2: #0f172a;
+      --panel: rgba(15, 23, 42, 0.88);
+      --panel-2: rgba(30, 41, 59, 0.92);
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --gold: #fbbf24;
+      --accent: #38bdf8;
+      --pink: #f472b6;
+      --green: #34d399;
+      --danger: #fb7185;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, var(--bg-1) 0%, var(--bg-2) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+      transition: background 0.5s ease;
+    }
+
+    .app {
+      max-width: 520px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px 14px;
+      gap: 8px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      gap: 8px;
+    }
+
+    .brand { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand strong { font-size: 14px; letter-spacing: 0.3px; color: #fff; }
+    .brand span { font-size: 10px; color: var(--muted); }
+
+    .stats { display: flex; gap: 6px; align-items: center; }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 4px 8px;
+      min-width: 56px;
+      text-align: center;
+    }
+    .stat small { display: block; font-size: 9px; color: var(--muted); text-transform: uppercase; }
+    .stat b { font-size: 13px; color: var(--text); }
+    .stat.coin b { color: var(--gold); }
+    .stat.lvl b { color: var(--green); }
+
+    .level-bar {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .level-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .level-meta strong { color: #fff; }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #f472b6);
+      transition: width 0.25s ease;
+    }
+
+    .board-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      max-width: 460px;
+      max-height: 460px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+    }
+
+    .power-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .pbtn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 7px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .pbtn:active { transform: scale(0.95); }
+    .pbtn.active { border-color: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.45); }
+    .pbtn small { font-size: 9px; color: var(--gold); font-weight: 600; }
+
+    .tray {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 8px;
+      height: 112px;
+    }
+
+    .slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      position: relative;
+      cursor: grab;
+    }
+    .slot.used { opacity: 0.16; pointer-events: none; }
+    .slot canvas { width: 88%; height: 88%; pointer-events: none; }
+
+    .floating-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      transform: translate(-50%, -88%);
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.6));
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 120;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 22, 0.84);
+      backdrop-filter: blur(7px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 18px;
+    }
+    .overlay.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 360px;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 22px; }
+    .modal p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .modal .actions { display: flex; flex-direction: column; gap: 9px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1, #ec4899);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #111827;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.95);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toastEl"></div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <strong>Block Fit Blast</strong>
+        <span>Gamerkie Present</span>
+      </div>
+      <div class="stats">
+        <div class="stat lvl"><small>Level</small><b id="levelEl">1</b></div>
+        <div class="stat"><small>Score</small><b id="scoreEl">0</b></div>
+        <div class="stat coin"><small>Coins</small><b id="coinsEl">120</b></div>
+        <div class="stat"><small>Best</small><b id="bestEl">0</b></div>
+      </div>
+    </div>
+
+    <div class="level-bar">
+      <div class="level-meta">
+        <span>Target: <strong id="targetEl">300</strong></span>
+        <span id="streakEl">Streak x1</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="board-wrap">
+      <canvas id="gameCanvas" width="480" height="480"></canvas>
+    </div>
+
+    <div class="power-bar">
+      <button class="pbtn" id="bombBtn" type="button">
+        💣 Bomb
+        <small id="bombCount">2</small>
+      </button>
+      <button class="pbtn" id="shuffleBtn" type="button">
+        🔄 Shuffle
+        <small id="shuffleCount">2</small>
+      </button>
+      <button class="pbtn" id="rotateBtn" type="button">
+        ↻ Rotate
+        <small id="rotateCount">3</small>
+      </button>
+      <button class="pbtn" id="soundBtn" type="button">
+        🔊 Sound
+        <small id="soundLabel">ON</small>
+      </button>
+    </div>
+
+    <div class="tray" id="tray">
+      <div class="slot" data-idx="0"></div>
+      <div class="slot" data-idx="1"></div>
+      <div class="slot" data-idx="2"></div>
+    </div>
+  </div>
+
+  <!-- Level Clear Modal -->
+  <div class="overlay" id="levelClearOverlay">
+    <div class="modal">
+      <h2 id="lvlClearTitle">Level Clear!</h2>
+      <p id="lvlClearDesc">+60 Coins earned</p>
+      <div class="actions">
+        <button class="btn-primary" id="nextLevelBtn" type="button">Next Level</button>
+        <button class="btn-gold ad-only" id="doubleCoinsAdBtn" type="button">Watch Ad: +60 Bonus Coins</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="overlay" id="gameOverOverlay">
+    <div class="modal">
+      <h2>No Moves Left</h2>
+      <p id="finalSummary">Level 1 • Score: 0 • Best: 0</p>
+      <div class="actions">
+        <button class="btn-primary" id="playAgainBtn" type="button">Restart Level</button>
+        <button class="btn-gold ad-only" id="reviveAdBtn" type="button">Watch Ad: Shuffle Tray & Continue</button>
+        <button class="btn-secondary" id="newGameBtn" type="button">New Run (Level 1)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Out of Coins / Power Boost Modal -->
+  <div class="overlay" id="coinModalOverlay">
+    <div class="modal">
+      <h2>Need More Coins?</h2>
+      <p id="coinModalDesc">Not enough coins for this power-up.</p>
+      <div class="actions">
+        <button class="btn-gold ad-only" id="coinsAdBtn" type="button">Watch Ad: +100 Coins</button>
+        <button class="btn-gold ad-only" id="boostAllAdBtn" type="button">Watch Ad: Boost All Powers (+2 Each)</button>
+        <button class="btn-secondary" id="closeCoinModalBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const GRID = 8;
+      const STORAGE_KEY = "gamerkie_block_fit_blast_full_v2";
+
+      /**
+       * Rewarded Ad Hook (SAFE BY DEFAULT)
+       * Jab aap ad unit IDs lagao, tab enabled: true karo aur showRewarded(placement)
+       * ke andar apna AdSense / AdMob / H5 Games Ads callback return true/false karo.
+       */
+      window.GAMERKIE_ADS = window.GAMERKIE_ADS || {
+        enabled: false,
+        adUnits: {
+          revive: "",
+          coins: "",
+          boostAll: "",
+          doubleReward: ""
+        },
+        async showRewarded(placement) {
+          if (!this.enabled) return false;
+          // Example integration point:
+          // await yourRewardedAdSDK.show(this.adUnits[placement]);
+          return false;
+        }
+      };
+
+      const THEMES = [
+        { bg1: "#1e1b4b", bg2: "#0f172a", colors: ["#38bdf8", "#a855f7", "#f472b6", "#fbbf24", "#34d399", "#fb7185"] },
+        { bg1: "#0f2942", bg2: "#07131f", colors: ["#22d3ee", "#60a5fa", "#4ade80", "#facc15", "#f97316", "#e879f9"] },
+        { bg1: "#2e1065", bg2: "#140826", colors: ["#c084fc", "#f43f5e", "#38bdf8", "#fde047", "#2dd4bf", "#fb923c"] },
+        { bg1: "#064e3b", bg2: "#022c22", colors: ["#34d399", "#facc15", "#38bdf8", "#fb7185", "#a78bfa", "#fb923c"] },
+        { bg1: "#4c0519", bg2: "#1f0710", colors: ["#fb7185", "#fbbf24", "#22d3ee", "#a78bfa", "#4ade80", "#f472b6"] }
+      ];
+
+      const BASE_SHAPES = [
+        [[0,0]],
+        [[0,0],[0,1]],
+        [[0,0],[1,0]],
+        [[0,0],[0,1],[0,2]],
+        [[0,0],[1,0],[2,0]],
+        [[0,0],[1,0],[1,1]],
+        [[0,1],[1,0],[1,1]],
+        [[0,0],[0,1],[1,0],[1,1]],
+        [[0,0],[1,0],[2,0],[2,1]],
+        [[0,1],[1,1],[2,1],[2,0]],
+        [[0,0],[0,1],[0,2],[1,1]],
+        [[0,0],[0,1],[1,1],[1,2]],
+        [[0,1],[0,2],[1,0],[1,1]],
+        [[0,0],[0,1],[0,2],[0,3]],
+        [[0,0],[1,0],[2,0],[3,0]],
+        [[0,0],[1,0],[2,0],[2,1],[2,2]],
+        [[0,0],[0,1],[0,2],[1,0],[2,0]]
+      ];
+
+      const POWER_COSTS = { bomb: 60, shuffle: 40, rotate: 25 };
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const trayEl = document.getElementById("tray");
+      const levelEl = document.getElementById("levelEl");
+      const scoreEl = document.getElementById("scoreEl");
+      const coinsEl = document.getElementById("coinsEl");
+      const bestEl = document.getElementById("bestEl");
+      const targetEl = document.getElementById("targetEl");
+      const streakEl = document.getElementById("streakEl");
+      const progressFill = document.getElementById("progressFill");
+      const bombCountEl = document.getElementById("bombCount");
+      const shuffleCountEl = document.getElementById("shuffleCount");
+      const rotateCountEl = document.getElementById("rotateCount");
+      const soundLabel = document.getElementById("soundLabel");
+      const toastEl = document.getElementById("toastEl");
+
+      const levelClearOverlay = document.getElementById("levelClearOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const coinModalOverlay = document.getElementById("coinModalOverlay");
+
+      let state = loadState();
+      let board = [];
+      let tray = [null, null, null];
+      let levelScore = 0;
+      let targetScore = 300;
+      let streak = 0;
+      let soundOn = true;
+      let bombMode = false;
+      let audioCtx = null;
+      let particles = [];
+      let popups = [];
+      let dragState = null;
+      let seedCounter = 1;
+      let toastTimer = null;
+
+      function defaultState() {
+        return {
+          level: 1,
+          totalScore: 0,
+          bestScore: 0,
+          coins: 120,
+          powers: { bomb: 2, shuffle: 2, rotate: 3 },
+          runSalt: Math.floor(Math.random() * 1000000)
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          return Object.assign(defaultState(), parsed, {
+            powers: Object.assign({ bomb: 2, shuffle: 2, rotate: 3 }, parsed.powers || {})
+          });
+        } catch (_) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+      }
+
+      function updateAdButtonsVisibility() {
+        document.querySelectorAll(".ad-only").forEach((el) => {
+          el.classList.toggle("hidden", !window.GAMERKIE_ADS.enabled);
+        });
+      }
+
+      // Deterministic non-repeating seeded RNG (unique per level + runSalt)
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function currentTheme() {
+        return THEMES[(state.level - 1) % THEMES.length];
+      }
+
+      function applyTheme() {
+        const t = currentTheme();
+        document.documentElement.style.setProperty("--bg-1", t.bg1);
+        document.documentElement.style.setProperty("--bg-2", t.bg2);
+      }
+
+      function playTone(freq, duration = 0.09, type = "triangle") {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function generateLevel(lvl) {
+        applyTheme();
+        const theme = currentTheme();
+        const rng = mulberry32(lvl * 7919 + state.runSalt * 104729 + seedCounter++);
+        board = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+        levelScore = 0;
+        streak = 0;
+        bombMode = false;
+        particles = [];
+        popups = [];
+        targetScore = 260 + lvl * 95 + Math.floor(lvl * lvl * 4);
+
+        // Unique non-repeating obstacle pattern per level (never fills any full row/col)
+        const prefillCount = Math.min(20, Math.floor(4 + lvl * 1.15));
+        let placed = 0;
+        let guard = 0;
+        while (placed < prefillCount && guard < 200) {
+          guard++;
+          const r = Math.floor(rng() * GRID);
+          const c = Math.floor(rng() * GRID);
+          if (board[r][c]) continue;
+          const rowFill = board[r].filter(Boolean).length;
+          let colFill = 0;
+          for (let rr = 0; rr < GRID; rr++) if (board[rr][c]) colFill++;
+          if (rowFill >= GRID - 2 || colFill >= GRID - 2) continue;
+          board[r][c] = theme.colors[Math.floor(rng() * theme.colors.length)];
+          placed++;
+        }
+
+        refillTray(true, rng);
+        syncHud();
+        drawBoard();
+        updateAdButtonsVisibility();
+      }
+
+      function randomShape(rng) {
+        const theme = currentTheme();
+        const r = rng || Math.random;
+        const cells = BASE_SHAPES[Math.floor(r() * BASE_SHAPES.length)].map(c => [...c]);
+        const color = theme.colors[Math.floor(r() * theme.colors.length)];
+        return { cells, color, used: false };
+      }
+
+      function normalizeCells(cells) {
+        const minR = Math.min(...cells.map(c => c[0]));
+        const minC = Math.min(...cells.map(c => c[1]));
+        return cells.map(([r, c]) => [r - minR, c - minC]);
+      }
+
+      function rotateTrayPieces() {
+        for (const piece of tray) {
+          if (!piece || piece.used) continue;
+          const rotated = piece.cells.map(([r, c]) => [c, -r]);
+          piece.cells = normalizeCells(rotated);
+        }
+        renderTray();
+      }
+
+      function refillTray(force = false, rng = null) {
+        if (force || tray.every(p => !p || p.used)) {
+          tray = [randomShape(rng), randomShape(rng), randomShape(rng)];
+        }
+        renderTray();
+      }
+
+      function syncHud() {
+        levelEl.textContent = state.level;
+        scoreEl.textContent = state.totalScore;
+        coinsEl.textContent = state.coins;
+        if (state.totalScore > state.bestScore) state.bestScore = state.totalScore;
+        bestEl.textContent = state.bestScore;
+        targetEl.textContent = `${levelScore} / ${targetScore}`;
+        streakEl.textContent = `Streak x${Math.max(1, streak)}`;
+        const pct = Math.min(100, Math.round((levelScore / targetScore) * 100));
+        progressFill.style.width = `${pct}%`;
+        bombCountEl.textContent = state.powers.bomb > 0 ? state.powers.bomb : `${POWER_COSTS.bomb}c`;
+        shuffleCountEl.textContent = state.powers.shuffle > 0 ? state.powers.shuffle : `${POWER_COSTS.shuffle}c`;
+        rotateCountEl.textContent = state.powers.rotate > 0 ? state.powers.rotate : `${POWER_COSTS.rotate}c`;
+        document.getElementById("bombBtn").classList.toggle("active", bombMode);
+        saveState();
+      }
+
+      function drawRoundedCell(c, x, y, size, color, radius) {
+        c.save();
+        c.beginPath();
+        c.roundRect(x, y, size, size, radius);
+        const grad = c.createLinearGradient(x, y, x + size, y + size);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, "rgba(0,0,0,0.22)");
+        c.fillStyle = color;
+        c.fill();
+        c.fillStyle = grad;
+        c.globalAlpha = 0.25;
+        c.fill();
+        c.globalAlpha = 1;
+        c.strokeStyle = "rgba(255,255,255,0.32)";
+        c.lineWidth = 1.4;
+        c.stroke();
+
+        // Gloss highlight
+        c.beginPath();
+        c.roundRect(x + 3, y + 3, Math.max(4, size - 10), Math.max(3, size * 0.24), 4);
+        c.fillStyle = "rgba(255,255,255,0.28)";
+        c.fill();
+        c.restore();
+      }
+
+      function renderTray() {
+        const slots = trayEl.querySelectorAll(".slot");
+        slots.forEach((slot, idx) => {
+          slot.innerHTML = "";
+          const piece = tray[idx];
+          slot.classList.toggle("used", !piece || piece.used);
+          if (!piece || piece.used) return;
+
+          const mini = document.createElement("canvas");
+          mini.width = 110;
+          mini.height = 88;
+          const mctx = mini.getContext("2d");
+
+          const maxR = Math.max(...piece.cells.map(c => c[0])) + 1;
+          const maxC = Math.max(...piece.cells.map(c => c[1])) + 1;
+          const cell = Math.min(22, Math.floor(Math.min(92 / maxC, 72 / maxR)));
+          const offX = (mini.width - maxC * cell) / 2;
+          const offY = (mini.height - maxR * cell) / 2;
+
+          for (const [r, c] of piece.cells) {
+            drawRoundedCell(mctx, offX + c * cell, offY + r * cell, cell - 2, piece.color, 5);
+          }
+          slot.appendChild(mini);
+        });
+      }
+
+      function getBoardMetrics() {
+        const pad = 12;
+        const size = canvas.width - pad * 2;
+        return { pad, size, cell: size / GRID };
+      }
+
+      function drawBoard(preview = null) {
+        const { pad, cell } = getBoardMetrics();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let r = 0; r < GRID; r++) {
+          for (let c = 0; c < GRID; c++) {
+            const x = pad + c * cell;
+            const y = pad + r * cell;
+            ctx.fillStyle = "rgba(255,255,255,0.045)";
+            ctx.beginPath();
+            ctx.roundRect(x + 2, y + 2, cell - 4, cell - 4, 8);
+            ctx.fill();
+            if (board[r][c]) {
+              drawRoundedCell(ctx, x + 2, y + 2, cell - 4, board[r][c], 8);
+            }
+          }
+        }
+
+        if (preview && preview.valid) {
+          for (const [dr, dc] of preview.cells) {
+            const r = preview.row + dr;
+            const c = preview.col + dc;
+            const x = pad + c * cell;
+            const y = pad + r * cell;
+            ctx.save();
+            ctx.globalAlpha = 0.45;
+            drawRoundedCell(ctx, x + 2, y + 2, cell - 4, preview.color, 8);
+            ctx.restore();
+          }
+        }
+
+        particles = particles.filter(p => p.life > 0);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.038;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        popups = popups.filter(p => p.life > 0);
+        for (const p of popups) {
+          p.y -= 1.1;
+          p.life -= 0.025;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.font = "800 18px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+      }
+
+      function spawnBurst(r, c, color) {
+        const { pad, cell } = getBoardMetrics();
+        const cx = pad + (c + 0.5) * cell;
+        const cy = pad + (r + 0.5) * cell;
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.45;
+          const speed = 1.6 + Math.random() * 2.8;
+          particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 2.5 + Math.random() * 2.5,
+            color,
+            life: 1
+          });
+        }
+      }
+
+      function canPlace(cells, row, col) {
+        for (const [dr, dc] of cells) {
+          const r = row + dr;
+          const c = col + dc;
+          if (r < 0 || r >= GRID || c < 0 || c >= GRID) return false;
+          if (board[r][c]) return false;
+        }
+        return true;
+      }
+
+      function hasAnyValidMove() {
+        for (const piece of tray) {
+          if (!piece || piece.used) continue;
+          for (let r = 0; r < GRID; r++) {
+            for (let c = 0; c < GRID; c++) {
+              if (canPlace(piece.cells, r, c)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function checkEndConditions() {
+        if (levelScore >= targetScore) {
+          const reward = 50 + Math.min(80, state.level * 5);
+          state.coins += reward;
+          document.getElementById("lvlClearTitle").textContent = `Level ${state.level} Clear!`;
+          document.getElementById("lvlClearDesc").textContent = `+${reward} Coins earned • Next board ready`;
+          document.getElementById("doubleCoinsAdBtn").textContent = `Watch Ad: +${reward} Bonus Coins`;
+          document.getElementById("doubleCoinsAdBtn").dataset.reward = String(reward);
+          levelClearOverlay.classList.add("show");
+          syncHud();
+          return;
+        }
+
+        if (!hasAnyValidMove()) {
+          document.getElementById("finalSummary").textContent =
+            `Level ${state.level} • Score: ${state.totalScore} • Best: ${state.bestScore}`;
+          gameOverOverlay.classList.add("show");
+        }
+      }
+
+      function placePiece(idx, row, col) {
+        const piece = tray[idx];
+        if (!piece || piece.used || !canPlace(piece.cells, row, col)) return false;
+
+        for (const [dr, dc] of piece.cells) {
+          board[row + dr][col + dc] = piece.color;
+        }
+        piece.used = true;
+        const basePts = piece.cells.length * 10;
+        levelScore += basePts;
+        state.totalScore += basePts;
+        playTone(380, 0.06, "sine");
+
+        const fullRows = [];
+        const fullCols = [];
+        for (let r = 0; r < GRID; r++) {
+          if (board[r].every(Boolean)) fullRows.push(r);
+        }
+        for (let c = 0; c < GRID; c++) {
+          let full = true;
+          for (let r = 0; r < GRID; r++) if (!board[r][c]) full = false;
+          if (full) fullCols.push(c);
+        }
+
+        const lines = fullRows.length + fullCols.length;
+        if (lines > 0) {
+          streak += 1;
+          for (const r of fullRows) {
+            for (let c = 0; c < GRID; c++) {
+              spawnBurst(r, c, board[r][c] || "#38bdf8");
+              board[r][c] = null;
+            }
+          }
+          for (const c of fullCols) {
+            for (let r = 0; r < GRID; r++) {
+              spawnBurst(r, c, board[r][c] || "#38bdf8");
+              board[r][c] = null;
+            }
+          }
+          const bonus = lines * 85 * streak;
+          const coinGain = lines * 8;
+          levelScore += bonus;
+          state.totalScore += bonus;
+          state.coins += coinGain;
+          popups.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            text: `+${bonus}  (+${coinGain}c)`,
+            color: "#fbbf24",
+            life: 1
+          });
+          playTone(520 + lines * 95, 0.16, "triangle");
+        } else {
+          streak = 0;
+        }
+
+        refillTray(false);
+        syncHud();
+        drawBoard();
+        checkEndConditions();
+        return true;
+      }
+
+      function useBombAt(row, col) {
+        let cleared = 0;
+        for (let r = row - 1; r <= row + 1; r++) {
+          for (let c = col - 1; c <= col + 1; c++) {
+            if (r >= 0 && r < GRID && c >= 0 && c < GRID && board[r][c]) {
+              spawnBurst(r, c, board[r][c]);
+              board[r][c] = null;
+              cleared++;
+            }
+          }
+        }
+        bombMode = false;
+        if (cleared > 0) {
+          const pts = cleared * 25;
+          levelScore += pts;
+          state.totalScore += pts;
+          playTone(180, 0.22, "sawtooth");
+          showToast(`Boom! Cleared ${cleared} blocks`);
+        }
+        syncHud();
+        drawBoard();
+        checkEndConditions();
+      }
+
+      function tryConsumePower(type) {
+        if (state.powers[type] > 0) {
+          state.powers[type] -= 1;
+          syncHud();
+          return true;
+        }
+        const cost = POWER_COSTS[type];
+        if (state.coins >= cost) {
+          state.coins -= cost;
+          syncHud();
+          return true;
+        }
+        document.getElementById("coinModalDesc").textContent =
+          `You need ${cost} coins for ${type.toUpperCase()}.`;
+        coinModalOverlay.classList.add("show");
+        updateAdButtonsVisibility();
+        return false;
+      }
+
+      function clientToGrid(clientX, clientY, piece = null) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x = (clientX - rect.left) * scaleX;
+        const y = (clientY - rect.top - (piece ? rect.height * 0.13 : 0)) * scaleY;
+        const { pad, cell } = getBoardMetrics();
+        if (!piece) {
+          return {
+            row: Math.floor((y - pad) / cell),
+            col: Math.floor((x - pad) / cell)
+          };
+        }
+        const maxR = Math.max(...piece.cells.map(c => c[0])) + 1;
+        const maxC = Math.max(...piece.cells.map(c => c[1])) + 1;
+        return {
+          row: Math.round((y - pad) / cell - maxR / 2),
+          col: Math.round((x - pad) / cell - maxC / 2)
+        };
+      }
+
+      function createFloatingCanvas(piece) {
+        const rect = canvas.getBoundingClientRect();
+        const cellPx = Math.max(24, (rect.width - 24) / GRID);
+        const maxR = Math.max(...piece.cells.map(c => c[0])) + 1;
+        const maxC = Math.max(...piece.cells.map(c => c[1])) + 1;
+        const fc = document.createElement("canvas");
+        fc.className = "floating-piece";
+        fc.width = maxC * cellPx;
+        fc.height = maxR * cellPx;
+        const fctx = fc.getContext("2d");
+        for (const [r, c] of piece.cells) {
+          drawRoundedCell(fctx, c * cellPx, r * cellPx, cellPx - 2, piece.color, 7);
+        }
+        document.body.appendChild(fc);
+        return fc;
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!bombMode) return;
+        const { row, col } = clientToGrid(e.clientX, e.clientY, null);
+        if (row >= 0 && row < GRID && col >= 0 && col < GRID) {
+          useBombAt(row, col);
+        }
+      });
+
+      trayEl.addEventListener("pointerdown", (e) => {
+        const slot = e.target.closest(".slot");
+        if (!slot || bombMode) return;
+        const idx = Number(slot.dataset.idx);
+        const piece = tray[idx];
+        if (!piece || piece.used) return;
+        const floating = createFloatingCanvas(piece);
+        floating.style.left = e.clientX + "px";
+        floating.style.top = e.clientY + "px";
+        dragState = { idx, piece, floating };
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!dragState) return;
+        dragState.floating.style.left = e.clientX + "px";
+        dragState.floating.style.top = e.clientY + "px";
+        const { row, col } = clientToGrid(e.clientX, e.clientY, dragState.piece);
+        const valid = canPlace(dragState.piece.cells, row, col);
+        drawBoard({ row, col, cells: dragState.piece.cells, color: dragState.piece.color, valid });
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!dragState) return;
+        const { row, col } = clientToGrid(e.clientX, e.clientY, dragState.piece);
+        placePiece(dragState.idx, row, col);
+        dragState.floating.remove();
+        dragState = null;
+        drawBoard();
+      });
+
+      // Power-up controls
+      document.getElementById("bombBtn").addEventListener("click", () => {
+        if (bombMode) {
+          bombMode = false;
+          syncHud();
+          return;
+        }
+        if (tryConsumePower("bomb")) {
+          bombMode = true;
+          showToast("Tap any cell on the board to blast 3×3!");
+          syncHud();
+        }
+      });
+
+      document.getElementById("shuffleBtn").addEventListener("click", () => {
+        if (tryConsumePower("shuffle")) {
+          refillTray(true);
+          showToast("Tray shuffled!");
+        }
+      });
+
+      document.getElementById("rotateBtn").addEventListener("click", () => {
+        if (tryConsumePower("rotate")) {
+          rotateTrayPieces();
+          showToast("Blocks rotated!");
+        }
+      });
+
+      document.getElementById("soundBtn").addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundLabel.textContent = soundOn ? "ON" : "OFF";
+      });
+
+      // Modal actions
+      document.getElementById("nextLevelBtn").addEventListener("click", () => {
+        levelClearOverlay.classList.remove("show");
+        state.level += 1;
+        generateLevel(state.level);
+      });
+
+      document.getElementById("playAgainBtn").addEventListener("click", () => {
+        gameOverOverlay.classList.remove("show");
+        generateLevel(state.level);
+      });
+
+      document.getElementById("newGameBtn").addEventListener("click", () => {
+        gameOverOverlay.classList.remove("show");
+        state.level = 1;
+        state.totalScore = 0;
+        state.runSalt = Math.floor(Math.random() * 1000000);
+        generateLevel(1);
+      });
+
+      document.getElementById("closeCoinModalBtn").addEventListener("click", () => {
+        coinModalOverlay.classList.remove("show");
+      });
+
+      // Rewarded Ad triggers (active only when GAMERKIE_ADS.enabled === true)
+      document.getElementById("reviveAdBtn").addEventListener("click", async () => {
+        const ok = await window.GAMERKIE_ADS.showRewarded("revive");
+        if (!ok) return;
+        gameOverOverlay.classList.remove("show");
+        refillTray(true);
+        showToast("Tray refreshed! Keep playing");
+      });
+
+      document.getElementById("coinsAdBtn").addEventListener("click", async () => {
+        const ok = await window.GAMERKIE_ADS.showRewarded("coins");
+        if (!ok) return;
+        state.coins += 100;
+        syncHud();
+        coinModalOverlay.classList.remove("show");
+        showToast("+100 Coins added!");
+      });
+
+      document.getElementById("boostAllAdBtn").addEventListener("click", async () => {
+        const ok = await window.GAMERKIE_ADS.showRewarded("boostAll");
+        if (!ok) return;
+        state.powers.bomb += 2;
+        state.powers.shuffle += 2;
+        state.powers.rotate += 2;
+        syncHud();
+        coinModalOverlay.classList.remove("show");
+        showToast("All powers boosted +2!");
+      });
+
+      document.getElementById("doubleCoinsAdBtn").addEventListener("click", async (e) => {
+        const ok = await window.GAMERKIE_ADS.showRewarded("doubleReward");
+        if (!ok) return;
+        const extra = Number(e.currentTarget.dataset.reward || 50);
+        state.coins += extra;
+        syncHud();
+        e.currentTarget.classList.add("hidden");
+        showToast(`+${extra} Bonus Coins added!`);
+      });
+
+      (function loop() {
+        if ((particles.length > 0 || popups.length > 0) && !dragState) drawBoard();
+        requestAnimationFrame(loop);
+      })();
+
+      generateLevel(state.level);
+    })();
+  </script>
+</body>
+</html>
